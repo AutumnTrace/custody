@@ -79,8 +79,11 @@ jobs:
         run: |
           nohup node tools/dev.ts --detectors 2 --quiet > .data/dev.log 2>&1 &
           for port in 4100 4200 4201 4300; do
-            for i in $(seq 1 60); do curl -fs "http://127.0.0.1:$port/readyz" > /dev/null && break; sleep 1; done
-            curl -fs "http://127.0.0.1:$port/readyz"; echo " $port"
+            for i in $(seq 1 90); do curl -fs "http://127.0.0.1:$port/readyz" > /dev/null && break; sleep 1; done
+            if ! curl -fs "http://127.0.0.1:$port/readyz"; then
+              echo "port $port is not ready"; tail -n 60 .data/logs/*.log .data/dev.log; exit 1
+            fi
+            echo " $port"
           done
       - run: pnpm test:it
       - run: pnpm attack
@@ -95,6 +98,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: stack-logs
+          include-hidden-files: true
           path: |
             .data/logs
             .data/*.log
