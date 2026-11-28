@@ -56,6 +56,21 @@ export function createKafka(s: KafkaSettings, logger: KafkaJS.Logger = kafkaLogg
   });
 }
 
+let connecting: Promise<unknown> = Promise.resolve();
+
+/**
+ * Connects Kafka clients one at a time within a process. On Linux the
+ * console, the only service that started two clients at once (its consumer
+ * and its admin client, from parallel Nest bootstrap hooks), died with
+ * SIGSEGV in some CI runs while the same build started fine on its own.
+ * Every client connect goes through here.
+ */
+export function connectInTurn<T>(connect: () => Promise<T>): Promise<T> {
+  const next = connecting.then(connect, connect);
+  connecting = next.catch(() => undefined);
+  return next;
+}
+
 export type LogSink = (level: 'info' | 'warn' | 'error', message: string) => void;
 
 const defaultSink: LogSink = (level, message) => {

@@ -14,6 +14,7 @@ import {
   type WindowedDedupe,
 } from '@custody/envelope';
 import { z } from 'zod';
+import { connectInTurn } from './kafka-client.ts';
 import type { Metrics } from './metrics.ts';
 import { TIMING, verifyPolicy, type SigningSecret } from './settings.ts';
 import { TOPIC } from './topology.ts';
@@ -61,7 +62,7 @@ export class EnvelopeProducer {
   }
 
   connect(): Promise<void> {
-    return this.producer.connect();
+    return connectInTurn(() => this.producer.connect());
   }
 
   disconnect(): Promise<void> {
@@ -236,7 +237,7 @@ export class VerifiedWorker {
 
   async start(): Promise<void> {
     const { topics, rawTopics = [] } = this.options;
-    await this.consumer.connect();
+    await connectInTurn(() => this.consumer.connect());
     await this.consumer.subscribe({ topics });
     await this.consumer.run({
       partitionsConsumedConcurrently: this.options.concurrency ?? 4,

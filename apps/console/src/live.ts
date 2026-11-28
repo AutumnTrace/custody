@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, type BeforeApplicationShutdown, type OnApplicationBootstrap } from '@nestjs/common';
 import { KafkaJS } from '@confluentinc/kafka-javascript';
-import { GROUP, KAFKA, PG_POOL, TOPIC } from '@custody/platform';
+import { connectInTurn, GROUP, KAFKA, PG_POOL, TOPIC } from '@custody/platform';
 import type pg from 'pg';
 import { Subject } from 'rxjs';
 import type { LiveItem } from './projector.ts';
@@ -75,7 +75,7 @@ export class PipelineSampler implements OnApplicationBootstrap, BeforeApplicatio
    * still be loading, and the console must not wait for that to serve.
    */
   onApplicationBootstrap() {
-    void this.admin.connect().then(
+    void connectInTurn(() => this.admin.connect()).then(
       () => {
         void this.sample();
         this.timer = setInterval(() => void this.sample(), 2000);
