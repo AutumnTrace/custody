@@ -20,7 +20,7 @@ export const TIMING = {
   dedupeRetainMs: 150_000,
 } as const;
 
-export function checkTiming(t: typeof TIMING = TIMING): void {
+export function checkTiming(t: Record<keyof typeof TIMING, number> = TIMING): void {
   if (t.maxAgeMs <= t.deliveryTimeoutMs + t.maxFutureMs) {
     throw new Error(`maxAgeMs (${t.maxAgeMs}) must exceed deliveryTimeoutMs + maxFutureMs (${t.deliveryTimeoutMs + t.maxFutureMs})`);
   }

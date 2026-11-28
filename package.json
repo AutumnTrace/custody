@@ -11,18 +11,22 @@
   "scripts": {
     "setup": "node tools/setup.ts",
     "kafka": "node tools/kafka-native.ts",
-    "provision": "node tools/provision.ts",
+    "provision": "node --conditions=source tools/provision.ts",
+    "migrate": "node --conditions=source tools/migrate.ts",
     "build": "tsc -b tsconfig.build.json && pnpm --filter @custody/web build",
-    "typecheck": "tsc -b tsconfig.build.json && pnpm --filter @custody/web typecheck",
+    "typecheck": "tsc -b tsconfig.build.json && tsc -p tsconfig.json && pnpm --filter @custody/web typecheck",
+    "lint": "oxlint .",
     "test": "vitest run --project unit",
     "test:it": "vitest run --project integration",
     "test:e2e": "pnpm --filter @custody/web test:e2e",
     "dev": "node tools/dev.ts",
     "load": "node tools/load.ts",
-    "attack": "node tools/attack.ts",
-    "lint": "oxlint ."
+    "attack": "node --conditions=source tools/attack.ts"
   },
   "devDependencies": {
+    "@confluentinc/kafka-javascript": "1.11.0",
+    "@custody/envelope": "workspace:*",
+    "@custody/platform": "workspace:*",
     "@swc/core": "1.16.22",
     "@types/node": "24.19.4",
     "oxlint": "1.95.0",

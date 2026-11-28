@@ -74,7 +74,8 @@ const home = (tenant: string, n: number) => CITIES[(n * 7 + tenant.length) % CIT
 const ipOf = (n: number) => `198.51.${(n >> 8) & 255}.${n & 255}`;
 
 type SignIn = Record<string, unknown>;
-const signIn = (tenant: string, n: number, outcome: 'success' | 'failure', geo = home(tenant, n), ip = ipOf(n)): SignIn => ({
+type Geo = { city: string; country: string; lat: number; lon: number };
+const signIn = (tenant: string, n: number, outcome: 'success' | 'failure', geo: Geo = home(tenant, n), ip = ipOf(n)): SignIn => ({
   email: `user${n}@${tenant}.test`,
   ip,
   userAgent: pick(AGENTS),

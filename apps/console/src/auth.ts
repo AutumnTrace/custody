@@ -83,10 +83,15 @@ export class Sessions {
   }
 
   async login(email: string, password: string, ip: string): Promise<{ user: User; token: string }> {
-    this.throttle(`${email.toLowerCase()}|${ip}`);
+    const throttleKey = `${email.toLowerCase()}|${ip}`;
+    this.throttle(throttleKey);
     const stored = this.users.get(email.toLowerCase());
     const ok = verifyPassword(password, stored?.passwordHash ?? DECOY) && stored !== undefined;
-    if (!ok) throw new UnauthorizedException('wrong email or password');
+    if (!ok) {
+      this.recordFailure(throttleKey);
+      throw new UnauthorizedException('wrong email or password');
+    }
+    this.attempts.delete(throttleKey);
     const { passwordHash: _hash, ...user } = stored;
     const token = await new SignJWT({ name: user.name, tenant: user.tenant, role: user.role })
       .setProtectedHeader({ alg: 'HS256' })
@@ -113,16 +118,20 @@ export class Sessions {
     }
   }
 
-  /** 5 attempts per email and IP per minute. */
+  /** After 5 failed attempts for an email from one IP, refuse for the rest of the minute. */
   private throttle(key: string): void {
     const now = Date.now();
     const recent = (this.attempts.get(key) ?? []).filter((t) => now - t < 60_000);
-    if (recent.length >= 5) {
-      throw new HttpException({ statusCode: 429, message: 'too many sign-in attempts', retryAfter: 60 }, HttpStatus.TOO_MANY_REQUESTS);
-    }
-    recent.push(now);
     this.attempts.set(key, recent);
+    if (recent.length >= 5) {
+      const retryAfter = Math.ceil((recent[0]! + 60_000 - now) / 1000);
+      throw new HttpException({ statusCode: 429, message: 'too many failed sign-in attempts', retryAfter }, HttpStatus.TOO_MANY_REQUESTS);
+    }
+  }
+
+  private recordFailure(key: string): void {
     if (this.attempts.size > 10_000) this.attempts.clear();
+    this.attempts.set(key, [...(this.attempts.get(key) ?? []), Date.now()]);
   }
 }
 

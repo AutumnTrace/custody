@@ -33,7 +33,7 @@ if (existsSync(join(out, 'shared', 'trust.json')) && !args.force) {
 }
 if (args.force) rmSync(out, { recursive: true, force: true });
 
-x509.cryptoProvider.set(webcrypto as unknown as Crypto);
+x509.cryptoProvider.set(webcrypto as never);
 
 const hex = (n: number) => randomBytes(n).toString('hex');
 const b64 = (n: number) => randomBytes(n).toString('base64');
@@ -62,11 +62,11 @@ const caCert = await x509.X509CertificateGenerator.createSelfSigned({
   notBefore: now,
   notAfter: inDays(825),
   signingAlgorithm,
-  keys: caKeys as CryptoKeyPair,
+  keys: caKeys as webcrypto.CryptoKeyPair,
   extensions: [
     new x509.BasicConstraintsExtension(true, 0, true),
     new x509.KeyUsagesExtension(x509.KeyUsageFlags.keyCertSign | x509.KeyUsageFlags.cRLSign, true),
-    await x509.SubjectKeyIdentifierExtension.create(caKeys.publicKey as CryptoKey),
+    await x509.SubjectKeyIdentifierExtension.create(caKeys.publicKey as webcrypto.CryptoKey),
   ],
 });
 
@@ -78,8 +78,8 @@ const brokerCert = await x509.X509CertificateGenerator.create({
   notBefore: now,
   notAfter: inDays(397),
   signingAlgorithm,
-  publicKey: brokerKeys.publicKey as CryptoKey,
-  signingKey: caKeys.privateKey as CryptoKey,
+  publicKey: brokerKeys.publicKey as webcrypto.CryptoKey,
+  signingKey: caKeys.privateKey as webcrypto.CryptoKey,
   extensions: [
     new x509.BasicConstraintsExtension(false, undefined, true),
     new x509.KeyUsagesExtension(x509.KeyUsageFlags.digitalSignature, true),
@@ -89,12 +89,12 @@ const brokerCert = await x509.X509CertificateGenerator.create({
       { type: 'dns', value: 'kafka' },
       { type: 'ip', value: '127.0.0.1' },
     ]),
-    await x509.AuthorityKeyIdentifierExtension.create(caKeys.publicKey as CryptoKey),
+    await x509.AuthorityKeyIdentifierExtension.create(caKeys.publicKey as webcrypto.CryptoKey),
   ],
 });
 
 const caPem = caCert.toString('pem') + '\n';
-const brokerKeyPem = toPem(await webcrypto.subtle.exportKey('pkcs8', brokerKeys.privateKey as CryptoKey), 'PRIVATE KEY');
+const brokerKeyPem = toPem(await webcrypto.subtle.exportKey('pkcs8', brokerKeys.privateKey as webcrypto.CryptoKey), 'PRIVATE KEY');
 write('shared/ca.pem', caPem);
 // Kafka's PEM keystore wants the private key followed by the certificate chain.
 write('broker/broker.pem', brokerKeyPem + brokerCert.toString('pem') + '\n' + caPem);
