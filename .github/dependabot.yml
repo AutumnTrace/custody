@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # CI and the images run Node 24.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Nest's decorator metadata is built with TypeScript 6; TS 7 is its own upgrade.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    groups:
+      nest:
+        patterns: ["@nestjs/*", "fastify", "@fastify/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "vite", "@vitejs/*"]
+      tooling:
+        patterns: ["*"]
+        exclude-patterns: ["@nestjs/*", "fastify", "@fastify/*", "react", "react-dom", "@types/react", "@types/react-dom", "vite", "@vitejs/*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Node 24 is the supported runtime; a new major is a deliberate upgrade.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
