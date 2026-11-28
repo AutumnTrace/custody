@@ -84,6 +84,11 @@ describe('topology', () => {
     for (const t of TOPICS.filter((t) => t.types.length > 0)) expect(t.config['message.timestamp.type']).toBe('LogAppendTime');
   });
 
+  it("never caps a topic's batch size below the producer's", () => {
+    // max.message.bytes limits a whole producer batch; the default batch.size is 1 MB.
+    for (const t of TOPICS) expect(Number(t.config['max.message.bytes'] ?? 1_048_588)).toBeGreaterThanOrEqual(1_000_000);
+  });
+
   it('maps each event type to exactly one topic', () => {
     const types = Object.values(topicTypes).flat();
     expect(new Set(types).size).toBe(types.length);

@@ -69,24 +69,54 @@ for (const rule of ACLS) {
   batches.set(k, [...(batches.get(k) ?? []), rule]);
 }
 
-const run = (args: string[]) =>
+const run = (tool: 'acls' | 'configs', args: string[]) =>
   new Promise<{ code: number; output: string }>((done) => {
-    const child = spawn(java, kafkaJavaArgs('acls', args), { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(java, kafkaJavaArgs(tool, args), { stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     child.stdout.on('data', (d) => (output += d));
     child.stderr.on('data', (d) => (output += d));
     child.on('close', (code) => done({ code: code ?? 1, output }));
   });
 
+const connection = ['--bootstrap-server', settings.brokers.join(','), '--command-config', props];
+
 try {
+  // ---------------------------------------------------------------- topic configs
+  // Brings existing topics in line with the topology: spec keys are set, and
+  // keys set on a topic that the spec no longer has go back to the default.
+  const configs = await Promise.all(
+    TOPICS.map(async (spec) => {
+      const described = await run('configs', [...connection, '--describe', '--entity-type', 'topics', '--entity-name', spec.name]);
+      if (described.code !== 0) return { code: described.code, output: described.output, line: '' };
+      const current = new Map([...described.output.matchAll(/^\s+([a-z.]+)=(\S*) sensitive=/gm)].map((m) => [m[1]!, m[2]!]));
+      const add = Object.entries(spec.config).filter(([k, v]) => current.get(k) !== v);
+      const drop = [...current.keys()].filter((k) => !(k in spec.config));
+      if (add.length === 0 && drop.length === 0) return { code: 0, output: '', line: `config ${spec.name.padEnd(18)} up to date` };
+      const altered = await run('configs', [
+        ...connection,
+        '--alter',
+        '--entity-type',
+        'topics',
+        '--entity-name',
+        spec.name,
+        ...(add.length ? ['--add-config', add.map(([k, v]) => `${k}=${v}`).join(',')] : []),
+        ...(drop.length ? ['--delete-config', drop.join(',')] : []),
+      ]);
+      const change = [...add.map(([k, v]) => `${k}=${v}`), ...drop.map((k) => `-${k}`)].join(' ');
+      return { code: altered.code, output: altered.output, line: `config ${spec.name.padEnd(18)} ${change}` };
+    }),
+  );
+  for (const c of configs) if (c.line) console.log(c.line);
+  if (configs.some((c) => c.code !== 0)) {
+    for (const c of configs.filter((c) => c.code !== 0)) console.error(c.output);
+    process.exit(1);
+  }
+
   const results = await Promise.all(
     [...batches.values()].map(async (rules) => {
       const [first] = rules as [AclRule];
       const args = [
-        '--bootstrap-server',
-        settings.brokers.join(','),
-        '--command-config',
-        props,
+        ...connection,
         '--add',
         '--allow-principal',
         `User:${first.principal}`,
@@ -94,7 +124,7 @@ try {
         ...rules.flatMap((r) => [`--${r.resource.type}`, r.resource.name]),
         ...(first.resource.prefixed ? ['--resource-pattern-type', 'prefixed'] : []),
       ];
-      const { code, output } = await run(args);
+      const { code, output } = await run('acls', args);
       const names = rules.map((r) => r.resource.name + (r.resource.prefixed ? '*' : '')).join(', ');
       return { code, output, line: `acl   ${first.principal.padEnd(13)} ${first.operations.join(',').padEnd(19)} ${first.resource.type} ${names}` };
     }),

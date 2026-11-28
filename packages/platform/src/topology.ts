@@ -38,7 +38,10 @@ export const TOPICS: readonly TopicSpec[] = [
     name: TOPIC.signins,
     partitions: 12,
     types: ['signin.attempted'],
-    config: { 'message.timestamp.type': 'LogAppendTime', 'retention.ms': days(7), 'max.message.bytes': '65536' },
+    // No max.message.bytes here: Kafka applies it to a whole compressed
+    // producer batch, not to one record, and capping it at 64 KiB got busy
+    // batches refused. The verifier enforces the 64 KiB limit per record.
+    config: { 'message.timestamp.type': 'LogAppendTime', 'retention.ms': days(7) },
   },
   {
     name: TOPIC.detections,
@@ -64,7 +67,7 @@ export const TOPICS: readonly TopicSpec[] = [
     name: TOPIC.quarantine,
     partitions: 3,
     types: [],
-    config: { 'retention.ms': days(30), 'max.message.bytes': '262144' },
+    config: { 'retention.ms': days(30) },
   },
 ];
 
