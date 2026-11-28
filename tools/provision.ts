@@ -33,7 +33,18 @@ try {
       })),
     });
   }
-  const topics = await admin.fetchTopicMetadata({ topics: TOPICS.map((t) => t.name) });
+  // Newly created topics take a moment to show up in metadata on a fresh cluster.
+  const fetchMetadata = async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await admin.fetchTopicMetadata({ topics: TOPICS.map((t) => t.name) });
+      } catch (err) {
+        if (attempt >= 30 || (err as { type?: string }).type !== 'ERR_UNKNOWN_TOPIC_OR_PART') throw err;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    }
+  };
+  const topics = await fetchMetadata();
   for (const spec of TOPICS) {
     const meta = topics.find((t) => t.name === spec.name);
     const count = meta?.partitions.length ?? 0;

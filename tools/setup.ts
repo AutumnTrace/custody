@@ -151,6 +151,15 @@ for (const [name, t] of Object.entries(targets)) {
     .replaceAll('{{PROTOCOL_MAP}}', t.protocolMap)
     .replaceAll('{{INTER_BROKER}}', t.interBroker)
     .replaceAll('{{INTER_BROKER_LC}}', t.interBroker.toLowerCase())
+    .replaceAll(
+      '{{CLIENT_LISTENER_JAAS}}',
+      t.protocolMap
+        .split(',')
+        .map((entry) => entry.split(':') as [string, string])
+        .filter(([name, protocol]) => protocol === 'SASL_SSL' && name !== t.interBroker)
+        .map(([name]) => `listener.name.${name.toLowerCase()}.scram-sha-512.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required;`)
+        .join('\n'),
+    )
     .replaceAll('{{CONTROLLER_PASSWORD}}', kafkaUsers.controller)
     .replaceAll('{{ADMIN_PASSWORD}}', kafkaUsers.admin);
   write(`broker/server.${name}.properties`, rendered);

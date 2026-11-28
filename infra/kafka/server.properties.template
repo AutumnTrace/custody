@@ -16,6 +16,8 @@ inter.broker.listener.name={{INTER_BROKER}}
 sasl.enabled.mechanisms=SCRAM-SHA-512
 sasl.mechanism.inter.broker.protocol=SCRAM-SHA-512
 listener.name.{{INTER_BROKER_LC}}.scram-sha-512.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="admin" password="{{ADMIN_PASSWORD}}";
+# Every other SCRAM listener needs its own (server-side only) JAAS entry.
+{{CLIENT_LISTENER_JAAS}}
 
 # The controller listener can't use SCRAM (the credentials live in the
 # metadata it serves), so it uses PLAIN with one static user, on loopback only.
