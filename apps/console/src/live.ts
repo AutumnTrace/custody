@@ -29,6 +29,7 @@ export class LiveFeed implements OnApplicationBootstrap, BeforeApplicationShutdo
       }
     });
     await this.client.query('listen custody_live');
+    this.log.log('listening for committed changes');
   }
 
   async beforeApplicationShutdown() {
@@ -77,6 +78,7 @@ export class PipelineSampler implements OnApplicationBootstrap, BeforeApplicatio
   onApplicationBootstrap() {
     void connectInTurn(() => this.admin.connect()).then(
       () => {
+        this.log.log('admin client connected');
         void this.sample();
         this.timer = setInterval(() => void this.sample(), 2000);
       },

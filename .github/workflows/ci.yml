@@ -85,6 +85,9 @@ jobs:
               if [ "$port" = 4300 ]; then
                 echo "--- console in the foreground"
                 PORT=4310 INSTANCE_ID=console-debug timeout 45 node apps/console/dist/main.js || echo "console exited with $?"
+                echo "--- console under gdb"
+                sudo apt-get install -y -qq gdb > /dev/null
+                PORT=4311 INSTANCE_ID=console-gdb timeout 60 gdb -q -batch -ex run -ex bt --args node apps/console/dist/main.js || true
               fi
               exit 1
             fi

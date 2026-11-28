@@ -51,6 +51,7 @@ export class OutboxRelay implements OnApplicationBootstrap, BeforeApplicationShu
     this.listener = await this.pool.connect();
     this.listener.on('notification', () => void this.drain());
     await this.listener.query('listen custody_outbox');
+    this.log.log('relay listening');
     // Polling as well as LISTEN: a notification sent while nobody listened is gone.
     this.timer = setInterval(() => void this.drain(), 1000);
     await this.drain();

@@ -13,6 +13,7 @@ import {
   type Verdict,
   type WindowedDedupe,
 } from '@custody/envelope';
+import { Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { connectInTurn } from './kafka-client.ts';
 import type { Metrics } from './metrics.ts';
@@ -61,8 +62,11 @@ export class EnvelopeProducer {
     } as KafkaJS.ProducerConstructorConfig);
   }
 
-  connect(): Promise<void> {
-    return connectInTurn(() => this.producer.connect());
+  async connect(): Promise<void> {
+    const log = new Logger('EnvelopeProducer');
+    log.log('connecting');
+    await connectInTurn(() => this.producer.connect());
+    log.log('connected');
   }
 
   disconnect(): Promise<void> {
@@ -236,9 +240,13 @@ export class VerifiedWorker {
   }
 
   async start(): Promise<void> {
-    const { topics, rawTopics = [] } = this.options;
+    const { topics, rawTopics = [], groupId } = this.options;
+    const log = new Logger(`VerifiedWorker ${groupId}`);
+    log.log('connecting');
     await connectInTurn(() => this.consumer.connect());
+    log.log(`connected; subscribing to ${topics.join(', ')}`);
     await this.consumer.subscribe({ topics });
+    log.log('subscribed; starting');
     await this.consumer.run({
       partitionsConsumedConcurrently: this.options.concurrency ?? 4,
       eachBatch: async ({ batch }) => {
@@ -275,6 +283,7 @@ export class VerifiedWorker {
         this.metrics.records.inc({ topic: batch.topic, outcome: 'rejected' }, rejected.length);
       },
     });
+    log.log('running');
   }
 
   async stop(): Promise<void> {
