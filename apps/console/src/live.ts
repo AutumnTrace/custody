@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, type BeforeApplicationShutdown, type OnApplicationBootstrap } from '@nestjs/common';
-import type { KafkaJS } from '@confluentinc/kafka-javascript';
+import { KafkaJS } from '@confluentinc/kafka-javascript';
 import { GROUP, KAFKA, PG_POOL, TOPIC } from '@custody/platform';
 import type pg from 'pg';
 import { Subject } from 'rxjs';
@@ -70,10 +70,18 @@ export class PipelineSampler implements OnApplicationBootstrap, BeforeApplicatio
     this.admin = kafka.admin();
   }
 
-  async onApplicationBootstrap() {
-    await this.admin.connect();
-    await this.sample();
-    this.timer = setInterval(() => void this.sample(), 2000);
+  /**
+   * Not awaited by start-up: on a fresh cluster the group coordinator can
+   * still be loading, and the console must not wait for that to serve.
+   */
+  onApplicationBootstrap() {
+    void this.admin.connect().then(
+      () => {
+        void this.sample();
+        this.timer = setInterval(() => void this.sample(), 2000);
+      },
+      (err: Error) => this.log.warn(`pipeline sampler could not connect: ${err.message}`),
+    );
   }
 
   async beforeApplicationShutdown() {
@@ -89,10 +97,10 @@ export class PipelineSampler implements OnApplicationBootstrap, BeforeApplicatio
     try {
       const topic = TOPIC.signins;
       const [ends, detector, projector, groups] = await Promise.all([
-        this.admin.fetchTopicOffsets(topic),
-        this.admin.fetchOffsets({ groupId: GROUP.detector, topics: [topic] }),
-        this.admin.fetchOffsets({ groupId: GROUP.consoleProjector, topics: [topic] }),
-        this.admin.describeGroups([GROUP.detector]),
+        this.admin.fetchTopicOffsets(topic, { timeout: 5_000, isolationLevel: KafkaJS.IsolationLevel.READ_UNCOMMITTED }),
+        this.admin.fetchOffsets({ groupId: GROUP.detector, topics: [topic], timeout: 5_000 }),
+        this.admin.fetchOffsets({ groupId: GROUP.consoleProjector, topics: [topic], timeout: 5_000 }),
+        this.admin.describeGroups([GROUP.detector], { timeout: 5_000 }),
       ]);
       const committed = (rows: typeof detector) =>
         new Map((rows[0]?.partitions ?? []).map((p) => [p.partition, Number(p.offset) >= 0 ? Number(p.offset) : null]));

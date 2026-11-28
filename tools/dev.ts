@@ -37,7 +37,7 @@ for (const s of services) {
   };
   child.stdout!.on('data', relay);
   child.stderr!.on('data', relay);
-  child.on('exit', (code) => process.stdout.write(`${prefix}exited with ${code}\n`));
+  child.on('exit', (code, signal) => process.stdout.write(`${prefix}exited with ${code ?? signal}\n`));
   children.push(child);
 }
 

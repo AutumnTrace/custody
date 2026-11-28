@@ -81,7 +81,12 @@ jobs:
           for port in 4100 4200 4201 4300; do
             for i in $(seq 1 90); do curl -fs "http://127.0.0.1:$port/readyz" > /dev/null && break; sleep 1; done
             if ! curl -fs "http://127.0.0.1:$port/readyz"; then
-              echo "port $port is not ready"; tail -n 60 .data/logs/*.log .data/dev.log; exit 1
+              echo "port $port is not ready"; tail -n 60 .data/logs/*.log .data/dev.log
+              if [ "$port" = 4300 ]; then
+                echo "--- console in the foreground"
+                PORT=4310 INSTANCE_ID=console-debug timeout 45 node apps/console/dist/main.js || echo "console exited with $?"
+              fi
+              exit 1
             fi
             echo " $port"
           done
