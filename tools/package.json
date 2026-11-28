@@ -1,0 +1,14 @@
+{
+  "name": "@custody/tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@confluentinc/kafka-javascript": "1.11.0",
+    "@custody/envelope": "workspace:*",
+    "@custody/platform": "workspace:*",
+    "@peculiar/x509": "3.1.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2"
+  }
+}

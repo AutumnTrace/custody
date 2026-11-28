@@ -1,0 +1,42 @@
+{
+  "name": "@custody/platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./topology": {
+      "source": "./src/topology.ts",
+      "types": "./dist/topology.d.ts",
+      "default": "./dist/topology.js"
+    },
+    "./kafka-client": {
+      "source": "./src/kafka-client.ts",
+      "types": "./dist/kafka-client.d.ts",
+      "default": "./dist/kafka-client.js"
+    }
+  },
+  "dependencies": {
+    "@confluentinc/kafka-javascript": "1.11.0",
+    "@custody/envelope": "workspace:*",
+    "@fastify/helmet": "13.2.0",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-fastify": "12.6.3",
+    "fastify": "5.12.8",
+    "lru-cache": "11.5.3",
+    "pg": "8.23.1",
+    "prom-client": "15.1.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "12.6.3",
+    "@types/pg": "8.23.1"
+  }
+}
