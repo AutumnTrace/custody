@@ -1,0 +1,33 @@
+{
+  "name": "custody",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24.11"
+  },
+  "scripts": {
+    "setup": "node tools/setup.ts",
+    "kafka": "node tools/kafka-native.ts",
+    "provision": "node tools/provision.ts",
+    "build": "tsc -b tsconfig.build.json && pnpm --filter @custody/web build",
+    "typecheck": "tsc -b tsconfig.build.json && pnpm --filter @custody/web typecheck",
+    "test": "vitest run --project unit",
+    "test:it": "vitest run --project integration",
+    "test:e2e": "pnpm --filter @custody/web test:e2e",
+    "dev": "node tools/dev.ts",
+    "load": "node tools/load.ts",
+    "attack": "node tools/attack.ts",
+    "lint": "oxlint ."
+  },
+  "devDependencies": {
+    "@swc/core": "1.16.22",
+    "@types/node": "24.19.4",
+    "oxlint": "1.95.0",
+    "typescript": "6.0.3",
+    "unplugin-swc": "2.0.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+  - tools
+allowBuilds:
+  '@confluentinc/kafka-javascript': true
+  '@swc/core': true

@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/envelope" },
+    { "path": "packages/platform" },
+    { "path": "apps/ingest" },
+    { "path": "apps/detector" },
+    { "path": "apps/console" }
+  ]
+}
