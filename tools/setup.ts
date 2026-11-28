@@ -7,6 +7,7 @@
 //   ingest/    service.json: Kafka login, signing key, KEK, pepper, tenant key hashes
 //   detector/  service.json: Kafka login, signing key
 //   console/   service.json: Kafka login, signing key, KEK, session key, users
+//   postgres/  the database superuser password (compose only; migrations)
 //   demo/      plaintext tenant API keys and console logins for tools and tests
 //
 // Usage: node tools/setup.ts [--out .secrets] [--force]
@@ -134,7 +135,7 @@ const targets: Record<string, Target> = {
     secrets: '/secrets',
     dataDir: '/var/lib/kafka/data',
     listeners: 'INTERNAL://:9092,EXTERNAL://:9094,CONTROLLER://localhost:9093',
-    advertised: 'INTERNAL://kafka:9092,EXTERNAL://localhost:9094',
+    advertised: 'INTERNAL://kafka:9092,EXTERNAL://127.0.0.1:9094',
     protocolMap: 'INTERNAL:SASL_SSL,EXTERNAL:SASL_SSL,CONTROLLER:SASL_PLAINTEXT',
     interBroker: 'INTERNAL',
   },
@@ -237,6 +238,8 @@ write(
     2,
   ),
 );
+// The Postgres superuser password, for the compose database and migrations.
+write('postgres/admin-password', hex(24));
 write('demo/tenants.json', JSON.stringify(tenantKeys, null, 2));
 write('demo/logins.json', JSON.stringify(logins, null, 2));
 

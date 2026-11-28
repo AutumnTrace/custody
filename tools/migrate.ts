@@ -1,7 +1,8 @@
 // Creates the database, the two service roles (with the passwords from the
 // secrets directory) and applies infra/postgres/*.sql in order, once each.
 //
-// Connects as DATABASE_ADMIN_URL (default postgres://postgres@127.0.0.1:$PGPORT/postgres).
+// Connects as DATABASE_ADMIN_URL, or as postgres@$PGHOST:$PGPORT with the
+// password from DATABASE_ADMIN_PASSWORD_FILE (none: trust auth, as in local dev).
 // Usage: node --conditions=source tools/migrate.ts [--reset]
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -10,7 +11,10 @@ import pg from 'pg';
 import { readServiceSecrets } from '@custody/platform/kafka-client';
 
 const port = process.env.PGPORT ?? '5432';
-const adminUrl = process.env.DATABASE_ADMIN_URL ?? `postgres://postgres@127.0.0.1:${port}/postgres`;
+const host = process.env.PGHOST ?? '127.0.0.1';
+const passwordFile = process.env.DATABASE_ADMIN_PASSWORD_FILE;
+const password = passwordFile ? `:${encodeURIComponent(readFileSync(passwordFile, 'utf8').trim())}` : '';
+const adminUrl = process.env.DATABASE_ADMIN_URL ?? `postgres://postgres${password}@${host}:${port}/postgres`;
 const database = process.env.PGDATABASE ?? 'custody';
 const reset = process.argv.includes('--reset');
 

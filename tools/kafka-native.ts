@@ -50,7 +50,7 @@ if (import.meta.main) {
   const config = join(secrets, 'broker', 'server.native.properties');
   const dataDir = resolve('.data/kafka');
   if (!existsSync(config)) {
-    console.error(`missing ${config}: run "pnpm setup" first`);
+    console.error(`missing ${config}: run "pnpm secrets" first`);
     process.exit(1);
   }
   if (!existsSync(join(kafkaHome, 'libs'))) {

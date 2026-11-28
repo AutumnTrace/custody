@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.secrets
+.data
+**/test-results
+**/playwright-report
+docs/media

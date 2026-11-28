@@ -19,7 +19,7 @@ export const secretsDir = () => resolve(process.env.SECRETS_DIR ?? '.secrets');
 /** Reads `<secrets>/<service>/service.json` (or admin.json), the only secrets a service gets. */
 export function readServiceSecrets<T = Record<string, unknown>>(service: ServiceName): T {
   const file = join(secretsDir(), service, service === 'admin' ? 'admin.json' : 'service.json');
-  if (!existsSync(file)) throw new Error(`missing ${file}: run "pnpm setup" (or set SECRETS_DIR)`);
+  if (!existsSync(file)) throw new Error(`missing ${file}: run "pnpm secrets" (or set SECRETS_DIR)`);
   return JSON.parse(readFileSync(file, 'utf8')) as T;
 }
 

@@ -1,0 +1,120 @@
+# The whole stack: secured broker, Postgres, provisioning, ingest, two
+# detector instances in one consumer group, and the console with the web app.
+#
+#   pnpm install && pnpm secrets        secrets into ./.secrets (host side)
+#   docker compose up --build --wait
+#   open http://localhost:4300
+#
+# Each container mounts only its own secrets directory, read-only.
+
+name: custody
+
+x-service: &service
+  image: custody:dev
+  build: { context: ., target: runtime }
+  restart: unless-stopped
+  depends_on:
+    provision: { condition: service_completed_successfully }
+    migrate: { condition: service_completed_successfully }
+
+x-env: &env
+  KAFKA_BROKERS: kafka:9092
+  PGHOST: postgres
+  PGPORT: "5432"
+  PGDATABASE: custody
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    command: ["/bin/bash", "/opt/custody/start.sh"]
+    volumes:
+      - ./.secrets/broker:/secrets:ro
+      - ./infra/kafka/compose-start.sh:/opt/custody/start.sh:ro
+      - kafka-data:/var/lib/kafka/data
+    ports: ["127.0.0.1:9094:9094"]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9092'"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres/admin-password
+    volumes:
+      - ./.secrets/postgres:/run/secrets/postgres:ro
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  provision:
+    image: custody-tools:dev
+    build: { context: ., target: tools }
+    command: ["node", "tools/provision.ts"]
+    environment: { KAFKA_BROKERS: kafka:9092 }
+    volumes:
+      - ./.secrets/admin:/run/secrets/admin:ro
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  migrate:
+    image: custody-tools:dev
+    build: { context: ., target: tools }
+    command: ["node", "tools/migrate.ts"]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      DATABASE_ADMIN_PASSWORD_FILE: /run/secrets/postgres/admin-password
+    volumes:
+      - ./.secrets/postgres:/run/secrets/postgres:ro
+      # Only for the two role passwords inside; migrate reads nothing else.
+      - ./.secrets/ingest:/run/secrets/ingest:ro
+      - ./.secrets/console:/run/secrets/console:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  ingest:
+    <<: *service
+    command: ["node", "apps/ingest/dist/main.js"]
+    environment: { <<: *env, PORT: "4100", INSTANCE_ID: ingest-1 }
+    ports: ["127.0.0.1:4100:4100"]
+    volumes:
+      - ./.secrets/shared:/run/secrets/shared:ro
+      - ./.secrets/ingest:/run/secrets/ingest:ro
+    healthcheck: &ready
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 40
+
+  detector:
+    <<: *service
+    command: ["node", "apps/detector/dist/main.js"]
+    # No INSTANCE_ID: each replica names itself after its container.
+    environment: { <<: *env, PORT: "4200" }
+    deploy: { replicas: 2 }
+    volumes:
+      - ./.secrets/shared:/run/secrets/shared:ro
+      - ./.secrets/detector:/run/secrets/detector:ro
+    healthcheck: *ready
+
+  console:
+    <<: *service
+    command: ["node", "apps/console/dist/main.js"]
+    environment:
+      <<: *env
+      PORT: "4300"
+      INSTANCE_ID: console-1
+      WEB_DIST: apps/web/dist
+      CONSOLE_ORIGINS: http://localhost:4300,http://127.0.0.1:4300
+    ports: ["127.0.0.1:4300:4300"]
+    volumes:
+      - ./.secrets/shared:/run/secrets/shared:ro
+      - ./.secrets/console:/run/secrets/console:ro
+    healthcheck: *ready
+
+volumes:
+  kafka-data:
+  pg-data:

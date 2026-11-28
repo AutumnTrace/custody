@@ -92,6 +92,8 @@ export class DetectionState {
       const kmh = km / hours;
       if (km >= minKm && kmh > maxKmh) {
         const minutes = Math.round((at - prev.at) / 60_000);
+        const seconds = Math.round((at - prev.at) / 1000);
+        const elapsed = seconds < 120 ? `${seconds} s` : `${minutes} min`;
         out.push(
           draft(e, {
             rule: 'impossible-travel',
@@ -99,7 +101,7 @@ export class DetectionState {
             windowStart: iso(prev.at),
             windowEnd: iso(at),
             evidence: [prev.id, e.id],
-            summary: `${prev.city} → ${e.data.geo.city}: ${Math.round(km)} km in ${minutes} min`,
+            summary: `${prev.city} → ${e.data.geo.city}: ${Math.round(km)} km in ${elapsed}`,
             metrics: { km: Math.round(km), minutes, kmh: Math.round(kmh) },
           }),
         );

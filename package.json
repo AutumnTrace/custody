@@ -9,7 +9,7 @@
     "node": ">=24.11"
   },
   "scripts": {
-    "setup": "node tools/setup.ts",
+    "secrets": "node tools/setup.ts",
     "kafka": "node tools/kafka-native.ts",
     "provision": "node --conditions=source tools/provision.ts",
     "migrate": "node --conditions=source tools/migrate.ts",
