@@ -159,7 +159,7 @@ All on one machine (AMD Ryzen 7 9800X3D, 32 GB, Windows 11), with everything on 
 - Broker append to processed by the detector, across the steady run and an unthrottled one with three detectors: 96–97% of records within 50 ms on each instance, all within 250 ms.
 - With one detector, an unthrottled run at 7,321/s left the detector and projector lag at 0 on every partition three seconds after it ended.
 - Erasure reaches ingest's key cache in about 0.8 s (integration test, including its own polling).
-- CI publishes a load run from a GitHub runner in the job summary.
+- On a standard GitHub runner, with the broker, Postgres and every service on it: 30,000 sign-ins at 2,666/s (250-event batches). CI publishes this run in each job summary.
 
 ## Files worth reviewing
 
@@ -196,6 +196,7 @@ tests               integration tests against a running stack
 - `max.message.bytes` limits a whole compressed producer batch, not a record. Capping it at 64 KiB on the sign-in topic looked like input validation and made the broker refuse busy batches (8 of 240 requests answered 503 in an unthrottled run). The per-record limit belongs in the verifier; `pnpm provision` now reconciles topic configs on existing clusters.
 - A CA test that corrupted the last bytes of our own CA still connected: a trust anchor's signature isn't checked, only its key and name. The test now builds a second, unrelated CA.
 - Outbox rows started as signed envelopes. That fails exactly when it matters: after an outage longer than the freshness window, every queued erasure would arrive stale. They are drafts now, signed when published.
+- On Linux CI the console sometimes died with SIGSEGV during start-up, never on Windows. Start-up logs showed it always happened right after the pipeline sampler connected and fired four admin requests in parallel at a fresh cluster whose group coordinator was still loading. The sampler now starts only after the console's own consumer has joined its group, and makes one request at a time; Kafka clients in a process also connect one after another (`connectInTurn`). I couldn't get a native backtrace (the crash didn't reproduce under gdb), so this is a removed trigger, not a root cause.
 - Kafka 4's Windows `.bat` launchers overflow cmd's 8 KB line limit with about 110 jars on the classpath; `tools/kafka-native.ts` starts Java directly with a wildcard classpath, which also makes it the same on every OS.
 
 ## License
