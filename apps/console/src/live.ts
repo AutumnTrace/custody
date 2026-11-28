@@ -3,7 +3,7 @@ import { KafkaJS } from '@confluentinc/kafka-javascript';
 import { connectInTurn, GROUP, KAFKA, PG_POOL, TOPIC } from '@custody/platform';
 import type pg from 'pg';
 import { Subject } from 'rxjs';
-import type { LiveItem } from './projector.ts';
+import { Projector, type LiveItem } from './projector.ts';
 
 /**
  * Committed read-model changes, from Postgres LISTEN. Every console instance
@@ -67,28 +67,41 @@ export class PipelineSampler implements OnApplicationBootstrap, BeforeApplicatio
   private last: PipelineView | null = null;
   private readonly history: { at: number; end: number; detector: number }[] = [];
 
-  constructor(@Inject(KAFKA) kafka: KafkaJS.Kafka) {
+  private sampling = false;
+  private stopped = false;
+
+  constructor(
+    @Inject(KAFKA) kafka: KafkaJS.Kafka,
+    private readonly projector: Projector,
+  ) {
     this.admin = kafka.admin();
   }
 
   /**
-   * Not awaited by start-up: on a fresh cluster the group coordinator can
-   * still be loading, and the console must not wait for that to serve.
+   * Not awaited by start-up, and only begins once the console's own consumer
+   * owns partitions, i.e. once the group coordinator has loaded. In CI, admin
+   * group requests fired in parallel while the coordinator was still loading
+   * crashed the process (SIGSEGV in the native client) in some runs, so the
+   * sampler also makes its requests one at a time.
    */
   onApplicationBootstrap() {
-    void connectInTurn(() => this.admin.connect()).then(
-      () => {
-        this.log.log('admin client connected');
-        void this.sample();
-        this.timer = setInterval(() => void this.sample(), 2000);
-      },
-      (err: Error) => this.log.warn(`pipeline sampler could not connect: ${err.message}`),
-    );
+    const begin = async () => {
+      while (!this.stopped && Object.values(this.projector.worker.owned()).every((ps) => ps.length === 0)) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      if (this.stopped) return;
+      await connectInTurn(() => this.admin.connect());
+      this.log.log('admin client connected');
+      await this.sample();
+      this.timer = setInterval(() => void this.sample(), 2000);
+    };
+    void begin().catch((err: Error) => this.log.warn(`pipeline sampler could not start: ${err.message}`));
   }
 
   async beforeApplicationShutdown() {
+    this.stopped = true;
     clearInterval(this.timer);
-    await this.admin.disconnect();
+    await this.admin.disconnect().catch(() => {});
   }
 
   view(): PipelineView | null {
@@ -96,14 +109,14 @@ export class PipelineSampler implements OnApplicationBootstrap, BeforeApplicatio
   }
 
   private async sample(): Promise<void> {
+    if (this.sampling) return;
+    this.sampling = true;
     try {
       const topic = TOPIC.signins;
-      const [ends, detector, projector, groups] = await Promise.all([
-        this.admin.fetchTopicOffsets(topic, { timeout: 5_000, isolationLevel: KafkaJS.IsolationLevel.READ_UNCOMMITTED }),
-        this.admin.fetchOffsets({ groupId: GROUP.detector, topics: [topic], timeout: 5_000 }),
-        this.admin.fetchOffsets({ groupId: GROUP.consoleProjector, topics: [topic], timeout: 5_000 }),
-        this.admin.describeGroups([GROUP.detector], { timeout: 5_000 }),
-      ]);
+      const ends = await this.admin.fetchTopicOffsets(topic, { timeout: 5_000, isolationLevel: KafkaJS.IsolationLevel.READ_UNCOMMITTED });
+      const detector = await this.admin.fetchOffsets({ groupId: GROUP.detector, topics: [topic], timeout: 5_000 });
+      const projector = await this.admin.fetchOffsets({ groupId: GROUP.consoleProjector, topics: [topic], timeout: 5_000 });
+      const groups = await this.admin.describeGroups([GROUP.detector], { timeout: 5_000 });
       const committed = (rows: typeof detector) =>
         new Map((rows[0]?.partitions ?? []).map((p) => [p.partition, Number(p.offset) >= 0 ? Number(p.offset) : null]));
       const det = committed(detector);
@@ -144,6 +157,8 @@ export class PipelineSampler implements OnApplicationBootstrap, BeforeApplicatio
       this.last = { at: new Date(now).toISOString(), topic, partitions, members, rates };
     } catch (err) {
       this.log.warn(`pipeline sample failed: ${(err as Error).message}`);
+    } finally {
+      this.sampling = false;
     }
   }
 }
