@@ -208,10 +208,10 @@ importers:
         version: 6.0.3
       unplugin-swc:
         specifier: 2.0.0
-        version: 2.0.0(@swc/core@1.16.22)(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4))
+        version: 2.0.0(@swc/core@1.16.22)(rolldown@1.3.4)(vite@8.4.1(@types/node@24.19.4))
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4))
 
   apps/console:
     dependencies:
@@ -355,13 +355,13 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: 6.3.0
-        version: 6.3.0(vite@8.4.0(@types/node@24.19.4))
+        version: 6.3.0(vite@8.4.1(@types/node@24.19.4))
       typescript:
         specifier: 6.0.3
         version: 6.0.3
       vite:
-        specifier: 8.4.0
-        version: 8.4.0(@types/node@24.19.4)
+        specifier: 8.4.1
+        version: 8.4.1(@types/node@24.19.4)
 
   packages/envelope:
     dependencies:
@@ -1759,8 +1759,8 @@ packages:
       webpack:
         optional: true
 
-  vite@8.4.0:
-    resolution: {integrity: sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==}
+  vite@8.4.1:
+    resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -2381,19 +2381,19 @@ snapshots:
     dependencies:
       csstype: 3.2.4
 
-  '@vitejs/plugin-react@6.3.0(vite@8.4.0(@types/node@24.19.4))':
+  '@vitejs/plugin-react@6.3.0(vite@8.4.1(@types/node@24.19.4))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
-      vite: 8.4.0(@types/node@24.19.4)
+      vite: 8.4.1(@types/node@24.19.4)
 
-  '@vitest/mocker@5.1.2(vite@8.4.0(@types/node@24.19.4))':
+  '@vitest/mocker@5.1.2(vite@8.4.1(@types/node@24.19.4))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.4.0(@types/node@24.19.4)
+      vite: 8.4.1(@types/node@24.19.4)
 
   '@vitest/spy@5.1.2': {}
 
@@ -2944,12 +2944,12 @@ snapshots:
 
   undici-types@7.24.6: {}
 
-  unplugin-swc@2.0.0(@swc/core@1.16.22)(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)):
+  unplugin-swc@2.0.0(@swc/core@1.16.22)(rolldown@1.3.4)(vite@8.4.1(@types/node@24.19.4)):
     dependencies:
       '@rollup/pluginutils': 5.5.1
       '@swc/core': 1.16.22
       load-tsconfig: 0.2.5
-      unplugin: 3.7.0(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4))
+      unplugin: 3.7.0(rolldown@1.3.4)(vite@8.4.1(@types/node@24.19.4))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -2962,7 +2962,7 @@ snapshots:
       - vite
       - webpack
 
-  unplugin@3.7.0(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)):
+  unplugin@3.7.0(rolldown@1.3.4)(vite@8.4.1(@types/node@24.19.4)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.1.1
@@ -2970,9 +2970,9 @@ snapshots:
       webpack-virtual-modules: 0.6.2
     optionalDependencies:
       rolldown: 1.3.4
-      vite: 8.4.0(@types/node@24.19.4)
+      vite: 8.4.1(@types/node@24.19.4)
 
-  vite@8.4.0(@types/node@24.19.4):
+  vite@8.4.1(@types/node@24.19.4):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2984,10 +2984,10 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4)):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.0(@types/node@24.19.4))
+      '@vitest/mocker': 5.1.2(vite@8.4.1(@types/node@24.19.4))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -2998,7 +2998,7 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.4.0
       tinyglobby: 0.2.17
-      vite: 8.4.0(@types/node@24.19.4)
+      vite: 8.4.1(@types/node@24.19.4)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
