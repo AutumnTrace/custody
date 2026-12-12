@@ -8,7 +8,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@confluentinc/kafka-javascript": "1.11.0",
+    "@confluentinc/kafka-javascript": "1.11.1",
     "@custody/envelope": "workspace:*",
     "@custody/platform": "workspace:*",
     "@nestjs/common": "12.6.3",
