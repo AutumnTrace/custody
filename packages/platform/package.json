@@ -23,7 +23,7 @@
   "dependencies": {
     "@confluentinc/kafka-javascript": "1.11.0",
     "@custody/envelope": "workspace:*",
-    "@fastify/helmet": "13.2.0",
+    "@fastify/helmet": "13.2.1",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-fastify": "12.6.3",
