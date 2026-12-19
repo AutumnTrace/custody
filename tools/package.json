@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@confluentinc/kafka-javascript": "1.11.0",
+    "@confluentinc/kafka-javascript": "1.11.1",
     "@custody/envelope": "workspace:*",
     "@custody/platform": "workspace:*",
     "@peculiar/x509": "3.1.0",
