@@ -24,12 +24,12 @@
     "attack": "node --conditions=source tools/attack.ts"
   },
   "devDependencies": {
-    "@confluentinc/kafka-javascript": "1.11.0",
+    "@confluentinc/kafka-javascript": "1.11.1",
     "@custody/envelope": "workspace:*",
     "@custody/platform": "workspace:*",
-    "@swc/core": "1.16.22",
-    "@types/node": "24.19.4",
-    "oxlint": "1.95.0",
+    "@swc/core": "1.16.31",
+    "@types/node": "24.19.5",
+    "oxlint": "1.98.0",
     "typescript": "6.0.3",
     "unplugin-swc": "2.0.0",
     "vitest": "5.1.2"
